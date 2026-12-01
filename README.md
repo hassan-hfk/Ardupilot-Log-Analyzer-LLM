@@ -6,6 +6,22 @@ No cloud. No API keys. Everything runs on your machine.
 
 ---
 
+## How it works
+
+```mermaid
+flowchart LR
+    LOG[ArduPilot log<br/>.bin] --> PARSE[Binary DataFlash parser<br/>FMT-driven, no pymavlink]
+    PARSE --> REC[(Per-message tables<br/>GPS, ATT, BAT, VIBE,<br/>RCIN, RCOU, XKF, IMU)]
+    REC --> AN[Analyzer<br/>flight window, timeline,<br/>anomaly rules]
+    REC --> PL[Plot generator<br/>9 matplotlib figures]
+    AN --> CTX[Flight context<br/>summary for the LLM]
+    CTX --> LLM[Local LLM via Ollama<br/>narrative, deep dives,<br/>maintenance plan]
+    AN --> OUT
+    PL --> OUT
+    LLM --> OUT[PDF report · HTML report · CSV export]
+    CTX --> CHAT[Tab 2: chat about<br/>this flight]
+```
+
 ## What It Does
 
 ### Tab 1 — Analysis
