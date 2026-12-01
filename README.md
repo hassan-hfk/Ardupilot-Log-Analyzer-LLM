@@ -1,5 +1,7 @@
 # ✈ ArduPilot Flight Log Analyzer — LLM Edition
 
+> Drop in an ArduPilot flight log, get a full engineering report and a chat assistant, fully offline.
+
 A fully **offline** desktop application for end-to-end analysis of ArduPilot flight logs (`.bin`, `.tlog`, `.log`), powered by a **local LLM via Ollama** for intelligent narrative generation and interactive chat.
 
 No cloud. No API keys. Everything runs on your machine.
@@ -11,7 +13,30 @@ No cloud. No API keys. Everything runs on your machine.
   <br/><i>Flight summary dashboard drawn by the analyzer's plotting module (<code>core/plots.py</code>) for an ArduPilot SITL flight. The flight's telemetry log was mapped into the analyzer's record format for this sample, so battery and GPS are flat simulator values.</i>
 </p>
 
-## How it works
+**Contents:** [At a glance](#at-a-glance) · [Technical overview](#technical-overview) · [In depth](#in-depth) · [Getting started](#getting-started)
+
+---
+
+## At a glance
+
+**What it is.** A desktop app that reads ArduPilot flight logs, reconstructs the flight, flags problems automatically, draws the key plots, and uses a local LLM to write the report and answer questions about the flight.
+
+**Why it matters.** Reading a raw flight log takes an experienced engineer hours. This turns it into a readable PDF/HTML report in minutes, without sending flight data to any cloud service.
+
+**Highlights**
+
+- Own binary DataFlash parser driven by the log's FMT records
+- Automatic anomaly detection: vibration, radio/battery/GPS/EKF failsafes, yaw alignment, attitude errors, reboots
+- Nine plot types plus a one-page flight dashboard
+- Local LLM (Ollama) writes the narrative, anomaly deep dives and a maintenance plan; chat tab for follow-up questions
+
+**Stack:** Python, pandas, matplotlib, ReportLab, Tkinter, Ollama
+
+---
+
+## Technical overview
+
+### How it works
 
 ```mermaid
 flowchart LR
@@ -27,9 +52,9 @@ flowchart LR
     CTX --> CHAT[Tab 2: chat about<br/>this flight]
 ```
 
-## What It Does
+### What It Does
 
-### Tab 1 — Analysis
+#### Tab 1 — Analysis
 Parses your ArduPilot log and automatically generates:
 
 | Output | Description |
@@ -60,7 +85,7 @@ low battery, and multiple system reboots.
 - Pattern detection beyond the rule-based system
 - Prioritized maintenance checklist
 
-### Tab 2 — Chat with Log
+#### Tab 2 — Chat with Log
 Once a log is analyzed, ask anything about the flight in plain English:
 
 - *"What caused the EKF yaw alignment mid-flight?"*
@@ -70,30 +95,38 @@ Once a log is analyzed, ask anything about the flight in plain English:
 
 Quick-action buttons for common queries are built in. Full conversation history is maintained across the session.
 
+### Project Structure
+
+```
+ArduPilotAnalyzer/
+├── main.py                  ← Launch this
+├── requirements.txt
+├── run.bat                  ← Windows one-click launcher
+├── run.sh                   ← Mac/Linux launcher
+└── core/
+    ├── parser.py            ← Binary .bin decoder (no external deps)
+    ├── analyzer.py          ← Rule-based anomaly detection engine
+    ├── plots.py             ← Matplotlib chart generation (10 plots)
+    ├── llm.py               ← Ollama client + prompt library
+    ├── report_pdf.py        ← ReportLab PDF builder
+    ├── report_html.py       ← Self-contained HTML report
+    └── report_csv.py        ← CSV export (per-type + merged flight data)
+```
+
+### Tech Stack
+
+- **GUI**: Tkinter + tkinterdnd2
+- **Parsing**: Custom binary DataFlash decoder (zero external dependencies)
+- **Analysis**: pandas, numpy
+- **Plots**: matplotlib
+- **PDF**: ReportLab
+- **LLM**: Ollama (local inference — llama3.1, mistral, gemma2, qwen2.5, phi3.5)
+
 ---
 
-## Quick Start
+## In depth
 
-### Windows
-```
-Double-click run.bat
-```
-
-### Mac / Linux
-```bash
-chmod +x run.sh
-./run.sh
-```
-
-### Manual
-```bash
-pip install -r requirements.txt
-python main.py
-```
-
----
-
-## LLM Setup (Ollama — 100% Offline)
+### LLM Setup (Ollama — 100% Offline)
 
 The app works without Ollama — plots, anomaly detection, and PDF/HTML/CSV all function without it. LLM features are additive.
 
@@ -118,38 +151,7 @@ ollama pull mistral:7b         # alternative
 
 CPU-only inference works fine. A full narrative on `llama3.1:8b` takes ~4–8 minutes on CPU with a live streaming progress bar showing token/s and ETA.
 
----
-
-## Requirements
-
-- Python 3.9+
-- `pandas`, `numpy`, `matplotlib`, `reportlab` (auto-installed by run.bat/run.sh)
-- `tkinterdnd2` — optional, enables drag-and-drop
-- Ollama — optional, enables LLM features
-
----
-
-## Project Structure
-
-```
-ArduPilotAnalyzer/
-├── main.py                  ← Launch this
-├── requirements.txt
-├── run.bat                  ← Windows one-click launcher
-├── run.sh                   ← Mac/Linux launcher
-└── core/
-    ├── parser.py            ← Binary .bin decoder (no external deps)
-    ├── analyzer.py          ← Rule-based anomaly detection engine
-    ├── plots.py             ← Matplotlib chart generation (10 plots)
-    ├── llm.py               ← Ollama client + prompt library
-    ├── report_pdf.py        ← ReportLab PDF builder
-    ├── report_html.py       ← Self-contained HTML report
-    └── report_csv.py        ← CSV export (per-type + merged flight data)
-```
-
----
-
-## Supported Log Formats
+### Supported Log Formats
 
 | Format | Notes |
 |--------|-------|
@@ -157,21 +159,7 @@ ArduPilotAnalyzer/
 | `.tlog` | Telemetry log (MAVLink stream) — partial support |
 | `.log` | Plain-text ArduPilot log — partial support |
 
----
-
-## How to Use
-
-1. Launch the app (`run.bat` on Windows, `./run.sh` on Mac/Linux)
-2. Drop a `.bin` file onto the drop zone — or click **Browse**
-3. Choose your output folder
-4. Select which outputs to generate (PDF / HTML / CSV)
-5. Click **ANALYZE LOG** — takes 10–60 seconds depending on log size and LLM
-6. Open your reports directly from the app
-7. Switch to the **Chat** tab to ask questions about the flight
-
----
-
-## Troubleshooting
+### Troubleshooting
 
 **"No module named tkinter"**
 → Linux: `sudo apt-get install python3-tk`
@@ -193,14 +181,43 @@ ArduPilotAnalyzer/
 
 ---
 
-## Tech Stack
+## Getting started
 
-- **GUI**: Tkinter + tkinterdnd2
-- **Parsing**: Custom binary DataFlash decoder (zero external dependencies)
-- **Analysis**: pandas, numpy
-- **Plots**: matplotlib
-- **PDF**: ReportLab
-- **LLM**: Ollama (local inference — llama3.1, mistral, gemma2, qwen2.5, phi3.5)
+### Quick Start
+
+#### Windows
+```
+Double-click run.bat
+```
+
+#### Mac / Linux
+```bash
+chmod +x run.sh
+./run.sh
+```
+
+#### Manual
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+### Requirements
+
+- Python 3.9+
+- `pandas`, `numpy`, `matplotlib`, `reportlab` (auto-installed by run.bat/run.sh)
+- `tkinterdnd2` — optional, enables drag-and-drop
+- Ollama — optional, enables LLM features
+
+### How to Use
+
+1. Launch the app (`run.bat` on Windows, `./run.sh` on Mac/Linux)
+2. Drop a `.bin` file onto the drop zone — or click **Browse**
+3. Choose your output folder
+4. Select which outputs to generate (PDF / HTML / CSV)
+5. Click **ANALYZE LOG** — takes 10–60 seconds depending on log size and LLM
+6. Open your reports directly from the app
+7. Switch to the **Chat** tab to ask questions about the flight
 
 ---
 
