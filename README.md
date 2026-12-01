@@ -6,6 +6,11 @@ No cloud. No API keys. Everything runs on your machine.
 
 ---
 
+<p align="center">
+  <img src="docs/sample_dashboard.jpg" width="900" alt="Flight summary dashboard produced by the analyzer"/>
+  <br/><i>Flight summary dashboard drawn by the analyzer's plotting module (<code>core/plots.py</code>) for an ArduPilot SITL flight. The flight's telemetry log was mapped into the analyzer's record format for this sample, so battery and GPS are flat simulator values.</i>
+</p>
+
 ## How it works
 
 ```mermaid
